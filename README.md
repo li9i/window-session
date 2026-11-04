@@ -23,11 +23,11 @@ It needs X11 (not Wayland), Python 3, `xprop`, `xdotool`, `wmctrl`, `pgrep` and 
 window-session list                    # the two records and the stored states
 window-session show                    # what was open, in readable form
 window-session restore                 # a dry run: what it would start
-window-session restore --go            # start it
-window-session restore --go --place    # start it, then put the windows back
+window-session restore --go            # start it, then put the windows back
+window-session restore --go --no-place # start it, leave the windows be
 
 window-session store work              # store the desktop under a name
-window-session restore work --go --place
+window-session restore work --go
 window-session delete work
 
 window-session close                   # ask every open window to close

@@ -54,6 +54,10 @@ class WindowSessionTest(unittest.TestCase):
         self.annotate_shell_dirs = self.ws.annotate_shell_dirs
         self.ws.annotate_shell_dirs = lambda windows: None
         self.ws.spawn = self.fake_spawn
+        self.ws.place_windows = lambda windows: None
+        sleeping = mock.patch.object(self.ws.time, "sleep")
+        sleeping.start()
+        self.addCleanup(sleeping.stop)
 
     def fake_spawn(self, command, cwd, env=None):
         self.spawned.append(command)
@@ -268,6 +272,21 @@ class RestoreTest(WindowSessionTest):
         self.run_cli("save")
         self.desktop = open_now
         self.run_cli("restore", "--current", "--go")
+
+    def restore_placing(self, *options):
+        placed = []
+        self.ws.place_windows = placed.append
+        self.desktop = [self.terminal("/a")]
+        self.run_cli("store", "work")
+        self.desktop = []
+        self.run_cli("restore", "work", "--go", *options)
+        return placed
+
+    def test_windows_are_placed_by_default(self):
+        self.assertEqual(len(self.restore_placing()), 1)
+
+    def test_no_place_leaves_the_windows_where_they_open(self):
+        self.assertEqual(self.restore_placing("--no-place"), [])
 
     def test_a_terminal_open_elsewhere_does_not_hold_back_a_stored_one(self):
         self.restore_stored([self.terminal("/b")], [self.terminal("/a")])

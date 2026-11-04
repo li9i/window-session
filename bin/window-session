@@ -57,11 +57,11 @@ Usage:
   window-session show [NAME] [--current] [--previous] [--file FILE]
       Print a record in readable form.
 
-  window-session restore [NAME] [--go] [--place] [--current] [--previous]
+  window-session restore [NAME] [--go] [--no-place] [--current] [--previous]
                          [--file FILE]
       Print what would be relaunched. With --go, launch the programs that are
-      missing. With --place, also try to put the new windows back on their
-      recorded workspace and geometry.
+      missing, then try to put the new windows back on their recorded workspace
+      and geometry. With --no-place, leave them where they open.
 
 NAME picks a stored state. With none of NAME, --current and --previous, both
 commands take the previous session when the current record belongs to the
@@ -573,8 +573,8 @@ def cmd_restore(args):
                     print("  failed to start %s" % " ".join(command))
 
     if not args.go:
-        print("dry run. add --go to launch, and --place to also restore "
-              "workspaces and window sizes.")
+        print("dry run. add --go to launch, and --no-place to leave the "
+              "windows where they open.")
         return 0
     print("started %d window(s)" % started)
     if args.place and started:
@@ -874,8 +874,9 @@ def main():
         command.set_defaults(func=function)
         if name == "restore":
             command.add_argument("--go", action="store_true", help="actually launch")
-            command.add_argument("--place", action="store_true",
-                                 help="also restore workspace and geometry")
+            command.add_argument("--place", default=True,
+                                 action=argparse.BooleanOptionalAction,
+                                 help="restore workspace and geometry")
 
     args = parser.parse_args()
     if not args.command:

@@ -41,7 +41,7 @@ window-session save --force    # writes anyway
 
 ```bash
 window-session show --current
-window-session restore --previous --go --place
+window-session restore --previous --go
 window-session show --file /tmp/window-session-test.json
 ```
 
@@ -81,7 +81,7 @@ The two records follow the desktop on their own. A stored state is taken by hand
 window-session store work --description "the uploader fix, three terminals"
 window-session store                       # named like calm_curie
 window-session show work
-window-session restore work --go --place
+window-session restore work --go
 window-session delete work
 ```
 
@@ -156,7 +156,7 @@ How the session is found. Claude keeps a note on each running session in `~/.cla
 Back:
 
 * every program that had a window, and as many windows as it had
-* the workspace, size and position of each window, with `--place`
+* the workspace, size and position of each window, unless `--no-place` is given
 * the directory the shell in each terminal window was in
 * the folder each file manager window was showing
 * for a stored state, the tabs Chrome and Firefox had open
@@ -196,7 +196,7 @@ Four things are less obvious.
 
 **The tabs a browser has open.** Read from the browser's own session file when a state is stored, and again when it is restored, to see which tabs are open now. Chrome keeps a log of commands under `~/.config/google-chrome/*/Sessions/`, appending one each time a tab opens, moves, navigates or closes, so the open tabs are what is left after replaying the whole log. Firefox rewrites `sessionstore-backups/recovery.jsonlz4` in its profile every 15 seconds, JSON compressed with LZ4, which the script decompresses itself. A tab opened in Firefox in the last 15 seconds before a store can be missing from it. The two also differ in how they take a window of tabs. Chrome opens every URL after `--new-window` as the tabs of one new window. Firefox opens only the first, so each later tab goes as `--new-tab` in a command of its own, which lands in the window that was opened last.
 
-Placement, with `--place`, waits for the new windows to appear and matches them to the record by window class, in order. A move is measured against the window frame, which the window manager then adds back, and frame extents are reported in other units under display scaling, so each window is moved once, measured, and corrected by what it was out by.
+Placement, which `--no-place` turns off, waits for the new windows to appear and matches them to the record by window class, in order. A move is measured against the window frame, which the window manager then adds back, and frame extents are reported in other units under display scaling, so each window is moved once, measured, and corrected by what it was out by.
 
 Two routes that look right and are not. MATE's session manager has no save method on DBus, so the desktop cannot be asked to write its own session state. `mate-terminal --save-config` refuses to run against an instance holding no bus name, which is how the running terminal here is started. MATE's own `auto-save-session` only writes on a clean logout, which is exactly what a crash is not.
 
@@ -223,7 +223,7 @@ The dry run should name every program that is open, with the right window count,
 export WINDOW_SESSION_FILE=/tmp/window-session-test.json
 cp ~/.local/state/window-session.json $WINDOW_SESSION_FILE
 # edit the copy down to one window, close that window, then
-window-session restore --current --go --place
+window-session restore --current --go
 ```
 
 To check stored states against the copy, store one, find it in the list with its description, and delete it again:

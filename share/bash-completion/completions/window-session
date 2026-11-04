@@ -13,7 +13,7 @@ _window_session_completion() {
             opts+=" --names"
             ;;
         restore)
-            opts+=" --current --file --go --place --previous"
+            opts+=" --current --file --go --no-place --previous"
             ;;
         save)
             opts+=" --force --verbose"
