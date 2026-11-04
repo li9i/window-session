@@ -196,6 +196,59 @@ class StoredStatesTest(WindowSessionTest):
         self.assertTrue(out.startswith("work record, 2 windows"))
 
 
+class CloseTest(WindowSessionTest):
+
+    def setUp(self):
+        super().setUp()
+        self.commands = []
+        self.ws.run = lambda cmd: self.commands.append(cmd) or ""
+
+    def close_answering(self, answer):
+        with mock.patch("builtins.input", return_value=answer) as asked:
+            code, out = self.run_cli("close")
+        return code, out, asked
+
+    def test_every_window_with_a_runnable_program_is_asked_to_close(self):
+        self.desktop = [self.window("App", "app", id="0x1"),
+                        self.window("Other", "other", id="0x2")]
+        self.close_answering("n")
+        self.assertEqual(self.commands, [["wmctrl", "-ic", "0x1"],
+                                         ["wmctrl", "-ic", "0x2"]])
+
+    def test_a_window_with_no_runnable_program_is_left_open(self):
+        lost = self.window("Lost", "lost", id="0x2")
+        lost["cmdline"] = ["/nowhere/lost"]
+        self.desktop = [self.window("App", "app", id="0x1"), lost]
+        self.close_answering("n")
+        self.assertEqual(self.commands, [["wmctrl", "-ic", "0x1"]])
+
+    def test_a_part_of_the_desktop_itself_is_left_open(self):
+        self.desktop = [self.window("Mate-panel", "mate-panel", id="0x1")]
+        self.close_answering("n")
+        self.assertEqual(self.commands, [])
+
+    def test_the_record_is_refreshed_only_when_the_answer_is_yes(self):
+        self.desktop = [self.window("App", "app", id="0x1")]
+        self.close_answering("n")
+        self.assertFalse(os.path.exists(self.ws.STATE_FILE))
+        self.close_answering("y")
+        _, out = self.run_cli("show", "--current")
+        self.assertIn("App", out)
+
+    def test_it_asks_before_it_closes_anything(self):
+        self.desktop = [self.window("App", "app", id="0x1")]
+        closed_when_asked = []
+
+        def ask(prompt):
+            closed_when_asked.append(len(self.commands))
+            return "n"
+
+        with mock.patch("builtins.input", side_effect=ask):
+            self.run_cli("close")
+        self.assertEqual(closed_when_asked, [0])
+        self.assertEqual(len(self.commands), 1)
+
+
 class RestoreTest(WindowSessionTest):
 
     def terminal(self, folder):

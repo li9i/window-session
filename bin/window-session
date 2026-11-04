@@ -45,6 +45,12 @@ Usage:
       of an adjective and a scientist's surname, as in calm_curie. A name
       already taken is refused.
 
+  window-session close
+      Ask first whether to renew the current record. Then ask every open
+      window whose program restore could start again to close, as its close
+      button does. A window with unsaved work shows its own prompt and stays
+      open. Parts of the desktop itself are left alone.
+
   window-session delete NAME
       Delete a stored state.
 
@@ -440,6 +446,21 @@ def claude_session(pid, container):
     return json.loads(out) if out else None
 
 
+def cmd_close(args):
+    if input("Refresh the current record first? [y/N] ").strip().lower() == "y":
+        cmd_save(argparse.Namespace(force=True, verbose=True))
+    closed = 0
+    for group in group_by_process(read_windows() or []):
+        program = resolve_program(group)
+        if not program or os.path.basename(program[0]) in SKIP_EXES:
+            continue
+        for window in group["windows"]:
+            run(["wmctrl", "-ic", window["id"]])
+            closed += 1
+    print("asked %d window(s) to close" % closed)
+    return 0
+
+
 def cmd_delete(args):
     with state_lock():
         state = load_state(None)
@@ -832,6 +853,10 @@ def main():
                        help="made up, as in calm_curie, when left out")
     store.add_argument("-d", "--description", help="what the state is for")
     store.set_defaults(func=cmd_store)
+
+    close = subparsers.add_parser("close",
+                                  help="ask every open window to close")
+    close.set_defaults(func=cmd_close)
 
     delete = subparsers.add_parser("delete", help="delete a stored state")
     delete.add_argument("name")

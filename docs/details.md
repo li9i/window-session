@@ -17,14 +17,14 @@ Everything lives in one file, `~/.local/state/window-session.json`, checked ever
 
 ## Install
 
-- The installer fetches `x11-utils`, `xdotool` and `procps` on Ubuntu, links the command, the systemd timer, its tab completion and the bash hook for [terminal commands](#terminal-commands) into the home directory pointing back at the checkout, and starts the timer. Nothing is copied anywhere.
+- The installer fetches `x11-utils`, `xdotool`, `wmctrl` and `procps` on Ubuntu, links the command, the systemd timer, its tab completion and the bash hook for [terminal commands](#terminal-commands) into the home directory pointing back at the checkout, and starts the timer. Nothing is copied anywhere.
 - To update, `git pull` and run the installer again. The second run is what makes a running timer take a changed schedule.
 - `~/window-session/uninstall.sh` stops the timer and takes the links back out. It leaves the checkout, the packages and the record where they are.
 - `~/.local/bin` has to be on your `PATH` for the command, though not for the timer. Ubuntu's stock `~/.profile` puts it there at login once the directory exists, so a fresh machine wants one log out and back in.
 
 ## What it needs
 
-An X11 desktop with a window manager that publishes the standard window list on the root window, which nearly all of them do. Wayland is out. Python 3 with nothing beyond its standard library, `xprop`, `xdotool`, `pgrep`, and a systemd user session to run the timer. A [Claude Code session](#claude-code-sessions) in a container also needs `docker` to run without `sudo`.
+An X11 desktop with a window manager that publishes the standard window list on the root window, which nearly all of them do. Wayland is out. Python 3 with nothing beyond its standard library, `xprop`, `xdotool`, `wmctrl`, `pgrep`, and a systemd user session to run the timer. A [Claude Code session](#claude-code-sessions) in a container also needs `docker` to run without `sudo`.
 
 It was written for and is used on Ubuntu MATE. One part depends on that: the record of the previous session is told apart from the current one by the start time of the MATE session process, `mate-session`, or of its window manager, `marco`. On another desktop neither is found, so nothing is kept aside when a session ends, and after a crash the near empty new desktop is written over the only record within a minute.
 
@@ -97,6 +97,8 @@ wise_ramanujan  2026-10-10 22:24:00   3 windows
 ```
 
 A name already taken is refused and nothing is stored. Delete the old state first, or store under another name. A restore closes nothing. It starts each terminal and file manager window of the state that is not open on the same folder. Any other program is started for as many windows as the state holds beyond those open already, so a program that is open is not started a second time.
+
+`close` is the way to clear the desktop before a restore. It first asks `Refresh the current record first? [y/N]`, and only an answer of `y` renews the record, so nothing is written behind your back. It then asks each open window to close through `wmctrl`, the same request its close button makes. A program with unsaved work shows its own prompt and stays open. A window whose program restore could not start again is left open, and so are the panel and the other parts of the desktop itself.
 
 What comes back is what comes back after a crash, which the next section lists, and the browser tabs as well. Each tab that Chrome or Firefox had open and that is not open now opens again, in a new window with the other tabs of the window it was in. A tab open already, in any window, is left alone. When the browser is not running, the restore starts it to open those windows, and whatever the browser reopens by itself on start comes on top.
 

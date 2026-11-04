@@ -9,7 +9,7 @@ SHARE_DIR="$HOME/.local/share/window-session"
 UNIT_DIR="$HOME/.config/systemd/user"
 SERVICE="window-session-save.service"
 TIMER="window-session-save.timer"
-PACKAGES=(x11-utils xdotool procps)
+PACKAGES=(x11-utils xdotool wmctrl procps)
 
 say() {
   printf '\n==> %s\n' "$1"
@@ -41,7 +41,7 @@ if command -v apt-get >/dev/null 2>&1; then
   fi
 else
   echo "No apt-get here, so install these yourself:"
-  echo "  xprop, xdotool and pgrep"
+  echo "  xprop, xdotool, wmctrl and pgrep"
 fi
 
 say "2. Links"

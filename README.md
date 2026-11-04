@@ -15,7 +15,7 @@ git clone https://github.com/li9i/window-session.git ~/window-session
 
 To update, `git pull` and run the installer again. `~/window-session/uninstall.sh` takes it out.
 
-It needs X11 (not Wayland), Python 3, `xprop`, `xdotool`, `pgrep` and a systemd user session. It was written for Ubuntu MATE, and on other desktops a crash can cost the record: see [what it needs](docs/details.md#what-it-needs).
+It needs X11 (not Wayland), Python 3, `xprop`, `xdotool`, `wmctrl`, `pgrep` and a systemd user session. It was written for Ubuntu MATE, and on other desktops a crash can cost the record: see [what it needs](docs/details.md#what-it-needs).
 
 ## Commands
 
@@ -29,6 +29,8 @@ window-session restore --go --place    # start it, then put the windows back
 window-session store work              # store the desktop under a name
 window-session restore work --go --place
 window-session delete work
+
+window-session close                   # ask every open window to close
 ```
 
 ## Terminal commands
