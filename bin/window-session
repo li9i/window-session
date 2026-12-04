@@ -52,8 +52,9 @@ Usage:
       button does. A window with unsaved work shows its own prompt and stays
       open. Parts of the desktop itself are left alone.
 
-  window-session delete NAME
-      Delete a stored state.
+  window-session delete NAME | --all
+      Delete a stored state. With --all, list every stored state and delete
+      them all once the answer is y. The two records stay.
 
   window-session show [NAME] [--current] [--previous] [--file FILE]
       Print a record in readable form.
@@ -463,6 +464,8 @@ def cmd_close(args):
 
 
 def cmd_delete(args):
+    if args.all:
+        return delete_all()
     with state_lock():
         state = load_state(None)
         if unknown_name(state, args.name):
@@ -699,6 +702,22 @@ def container_shells(children):
     return sorted(shells)
 
 
+def delete_all():
+    """Delete the stored states named in a question answered y."""
+    names = list(load_state(None).get("stored", {}))
+    question = "Delete %d stored states: %s? [y/N] " % (
+        len(names), ", ".join(names))
+    if input(question).strip().lower() != "y":
+        return 0
+    with state_lock():
+        state = load_state(None)
+        for name in names:
+            state["stored"].pop(name, None)
+        save_state(state)
+    print("deleted %d stored states" % len(names))
+    return 0
+
+
 def group_by_process(windows):
     groups = {}
     order = []
@@ -868,7 +887,10 @@ def main():
     close.set_defaults(func=cmd_close)
 
     delete = subparsers.add_parser("delete", help="delete a stored state")
-    delete.add_argument("name")
+    which = delete.add_mutually_exclusive_group(required=True)
+    which.add_argument("name", nargs="?")
+    which.add_argument("-a", "--all", action="store_true",
+                       help="every stored state, after asking")
     delete.set_defaults(func=cmd_delete)
 
     for name, help_text, function in (("show", "print a record", cmd_show),

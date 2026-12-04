@@ -9,6 +9,9 @@ _window_session_completion() {
     fi
 
     case "${COMP_WORDS[1]}" in
+        delete)
+            opts+=" --all -a"
+            ;;
         list)
             opts+=" --names"
             ;;

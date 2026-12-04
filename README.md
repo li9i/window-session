@@ -29,6 +29,7 @@ window-session restore --go --no-place # start it, leave the windows be
 window-session store work              # store the desktop under a name
 window-session restore work --go
 window-session delete work
+window-session delete --all            # every stored state, after asking
 
 window-session close                   # ask every open window to close
 ```

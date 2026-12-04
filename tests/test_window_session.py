@@ -200,6 +200,38 @@ class StoredStatesTest(WindowSessionTest):
         names = [l.split()[0] for l in out.split("stored\n", 1)[1].splitlines()]
         self.assertEqual(names, ["play"])
 
+    def delete_all_answering(self, answer):
+        self.run_cli("save")
+        self.run_cli("store", "work")
+        self.desktop = self.desktop[:1]
+        self.run_cli("store", "play")
+        with mock.patch("builtins.input", return_value=answer) as asked:
+            code, _ = self.run_cli("delete", "--all")
+        _, out = self.run_cli("list", "--names")
+        return code, asked, out.split()
+
+    def test_delete_all_names_every_state_in_its_question(self):
+        _, asked, _ = self.delete_all_answering("n")
+        question = asked.call_args[0][0]
+        self.assertIn("work", question)
+        self.assertIn("play", question)
+
+    def test_delete_all_answered_y_deletes_every_stored_state(self):
+        code, _, names = self.delete_all_answering("y")
+        self.assertEqual(code, 0)
+        self.assertEqual(names, [])
+        _, out = self.run_cli("list")
+        self.assertNotIn("nothing recorded", out.splitlines()[0])
+
+    def test_delete_all_answered_otherwise_keeps_every_state(self):
+        _, _, names = self.delete_all_answering("")
+        self.assertEqual(names, ["work", "play"])
+
+    def test_delete_with_neither_a_name_nor_all_is_refused(self):
+        with self.assertRaises(SystemExit), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.run_cli("delete")
+
     def test_a_mistyped_name_is_named_back_and_nothing_happens(self):
         self.run_cli("store", "work")
         for command in ("restore", "show", "delete"):
