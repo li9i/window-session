@@ -43,7 +43,8 @@ Usage:
   window-session store [NAME] [--description TEXT]
       Store the desktop as it stands under NAME. Left out, NAME is made up
       of an adjective and a scientist's surname, as in calm_curie. A name
-      already taken is refused.
+      already taken is refused. So is a desktop that a stored state already
+      holds, with the same windows and the same browser tabs.
 
   window-session close
       Ask first whether to renew the current record. Then ask every open
@@ -662,8 +663,16 @@ def cmd_store(args):
                   % name)
             return 1
         record = new_record(read_windows(), state)
-        record["description"] = args.description
         record["tabs"] = open_tabs(record["windows"])
+        key = change_key(record["windows"])
+        match = next((other for other, kept in stored.items()
+                      if change_key(kept.get("windows", [])) == key
+                      and kept.get("tabs") == record["tabs"]), None)
+        if match:
+            print("The desktop is already stored as %s. Nothing stored."
+                  % match)
+            return 1
+        record["description"] = args.description
         stored[name] = record
         save_state(state)
     print("stored %d windows as %s" % (len(record["windows"]), name))

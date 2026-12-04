@@ -134,6 +134,7 @@ class StoredStatesTest(WindowSessionTest):
         self.ws.NAME_ADJECTIVES = ["calm"]
         self.ws.NAME_SURNAMES = ["curie", "turing"]
         self.run_cli("store")
+        self.desktop = self.desktop[:1]
         code, _ = self.run_cli("store")
         self.assertEqual(code, 0)
         _, out = self.run_cli("list")
@@ -141,8 +142,44 @@ class StoredStatesTest(WindowSessionTest):
                        for l in out.split("stored\n", 1)[1].splitlines())
         self.assertEqual(names, ["calm_curie", "calm_turing"])
 
+    def test_the_same_desktop_stored_twice_is_refused_and_named(self):
+        _, out = self.run_cli("store")
+        first = out.split()[-1]
+        code, out = self.run_cli("store")
+        self.assertEqual(code, 1)
+        self.assertIn(first, out)
+        _, out = self.run_cli("list", "--names")
+        self.assertEqual(out.split(), [first])
+
+    def test_a_named_store_of_a_desktop_already_stored_is_refused(self):
+        self.run_cli("store", "work")
+        code, out = self.run_cli("store", "play")
+        self.assertEqual(code, 1)
+        self.assertIn("work", out)
+        _, out = self.run_cli("list", "--names")
+        self.assertEqual(out.split(), ["work"])
+
+    def test_a_desktop_matching_an_older_state_is_refused(self):
+        whole = self.desktop
+        self.run_cli("store", "work")
+        self.desktop = whole[:1]
+        self.run_cli("store", "play")
+        self.desktop = whole
+        code, out = self.run_cli("store", "again")
+        self.assertEqual(code, 1)
+        self.assertIn("work", out)
+
+    def test_other_browser_tabs_alone_make_a_new_state(self):
+        tabs = {"chrome": [["https://a.example"]]}
+        self.ws.open_tabs = lambda windows: tabs
+        self.run_cli("store", "work")
+        tabs = {"chrome": [["https://b.example"]]}
+        code, _ = self.run_cli("store", "play")
+        self.assertEqual(code, 0)
+
     def test_list_names_prints_only_the_stored_names(self):
         self.run_cli("store", "work")
+        self.desktop = self.desktop[:1]
         self.run_cli("store", "play")
         _, out = self.run_cli("list", "--names")
         self.assertEqual(out.splitlines(), ["work", "play"])
@@ -156,6 +193,7 @@ class StoredStatesTest(WindowSessionTest):
 
     def test_delete_removes_only_that_state(self):
         self.run_cli("store", "work")
+        self.desktop = self.desktop[:1]
         self.run_cli("store", "play")
         self.run_cli("delete", "work")
         _, out = self.run_cli("list")
@@ -180,6 +218,8 @@ class StoredStatesTest(WindowSessionTest):
         for worker in workers:
             worker.start()
         for i in range(60):
+            self.desktop[0]["geometry"] = {"x": i, "y": 0,
+                                           "width": 100, "height": 100}
             self.run_cli("store", "s%d" % i)
         for worker in workers:
             worker.join()
