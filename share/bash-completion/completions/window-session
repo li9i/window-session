@@ -1,6 +1,6 @@
 _window_session_completion() {
     local cur=${COMP_WORDS[COMP_CWORD]}
-    local commands="close delete list restore save show store"
+    local commands="close delete list record restore show store"
     local opts="--help -h"
 
     if [[ $COMP_CWORD -eq 1 ]]; then
@@ -15,11 +15,11 @@ _window_session_completion() {
         list)
             opts+=" --names"
             ;;
+        record)
+            opts+=" --force --verbose"
+            ;;
         restore)
             opts+=" --current --file --go --no-place --previous"
-            ;;
-        save)
-            opts+=" --force --verbose"
             ;;
         show)
             opts+=" --current --file --previous"

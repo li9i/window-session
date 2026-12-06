@@ -3,4 +3,4 @@ Description=Snapshot the open desktop windows
 
 [Service]
 Type=oneshot
-ExecStart=%h/.local/bin/window-session save
+ExecStart=%h/.local/bin/window-session record

@@ -201,7 +201,7 @@ class StoredStatesTest(WindowSessionTest):
         self.assertEqual(names, ["play"])
 
     def delete_all_answering(self, answer):
-        self.run_cli("save")
+        self.run_cli("record")
         self.run_cli("store", "work")
         self.desktop = self.desktop[:1]
         self.run_cli("store", "play")
@@ -244,7 +244,7 @@ class StoredStatesTest(WindowSessionTest):
     def test_stores_made_while_saves_run_are_all_kept(self):
         def saves():
             for _ in range(300):
-                self.run_cli("save", "--force")
+                self.run_cli("record", "--force")
 
         workers = [multiprocessing.Process(target=saves) for _ in range(2)]
         for worker in workers:
@@ -262,7 +262,7 @@ class StoredStatesTest(WindowSessionTest):
     def test_the_timer_save_keeps_the_stored_states(self):
         self.run_cli("store", "work")
         self.desktop = self.desktop[:1]
-        self.run_cli("save", "--force")
+        self.run_cli("record", "--force")
         _, out = self.run_cli("list")
         self.assertIn("work", out)
 
@@ -341,7 +341,7 @@ class RestoreTest(WindowSessionTest):
 
     def restore_crash_record(self, recorded, open_now):
         self.desktop = recorded
-        self.run_cli("save")
+        self.run_cli("record")
         self.desktop = open_now
         self.run_cli("restore", "--current", "--go")
 
@@ -581,15 +581,15 @@ class TerminalHistoryTest(WindowSessionTest):
         for name in (live, gone, handed):
             open(os.path.join(self.ws.JOURNAL_DIR, name), "w").close()
         self.desktop = [self.terminal("ls")]
-        self.run_cli("save")
+        self.run_cli("record")
         self.assertEqual(sorted(os.listdir(self.ws.JOURNAL_DIR)),
                          sorted([live, handed]))
 
     def test_a_new_command_alone_renews_the_crash_record(self):
         self.desktop = [self.terminal("ls")]
-        self.run_cli("save")
+        self.run_cli("record")
         self.desktop = [self.terminal("ls", "make")]
-        self.run_cli("save")
+        self.run_cli("record")
         _, out = self.run_cli("restore", "--current")
         self.assertIn("2 commands", out)
 
@@ -767,9 +767,9 @@ class ClaudeTest(WindowSessionTest):
         self.process(12, 11, ["claude"])
         self.note(12, sessionId="s-1", cwd="/work")
         self.desktop = [self.terminal()]
-        self.run_cli("save")
+        self.run_cli("record")
         self.note(12, sessionId="s-1", cwd="/work", parkedJobId="job1")
-        self.run_cli("save")
+        self.run_cli("record")
         _, out = self.run_cli("restore", "--current")
         self.assertIn("claude attach job1", out)
 

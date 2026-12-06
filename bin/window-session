@@ -32,7 +32,7 @@ information is gone once they die:
   same moment the pairing can slip too.
 
 Usage:
-  window-session save [--force]
+  window-session record [--force]
       Renew the current record. Without --force, nothing is written unless the
       window list changed.
 
@@ -450,7 +450,7 @@ def claude_session(pid, container):
 
 def cmd_close(args):
     if input("Refresh the current record first? [y/N] ").strip().lower() == "y":
-        cmd_save(argparse.Namespace(force=True, verbose=True))
+        cmd_record(argparse.Namespace(force=True, verbose=True))
     closed = 0
     for group in group_by_process(read_windows() or []):
         program = resolve_program(group)
@@ -500,6 +500,36 @@ def cmd_list(args):
         print(("%-*s  %s  %2d windows  %s" % (
             width, name, record["taken"], len(record["windows"]),
             record.get("description") or "")).rstrip())
+    return 0
+
+
+def cmd_record(args):
+    prune_journals()
+    windows = read_windows()
+    if windows is None:
+        return 0  # no X display reachable, stay quiet
+    if not windows:
+        return 0  # never record an empty desktop over a good record
+    with state_lock():
+        state = load_state(None)
+        record = new_record(windows, state)
+
+        started = session_start_time()
+        current = state.get("current")
+        if current and started and current.get("session_start") != started:
+            # The session that record described has ended. Keep it, because
+            # after a crash it is the one worth restoring.
+            state["previous_session"] = current
+            current = None
+        if current and not args.force:
+            if change_key(current.get("windows", [])) == change_key(windows):
+                return 0
+
+        record["session_start"] = started
+        state["current"] = record
+        save_state(state)
+    if args.verbose:
+        print("recorded %d windows in %s" % (len(windows), STATE_FILE))
     return 0
 
 
@@ -585,36 +615,6 @@ def cmd_restore(args):
         print("waiting for the windows to appear, then placing them")
         time.sleep(8)
         place_windows(windows)
-    return 0
-
-
-def cmd_save(args):
-    prune_journals()
-    windows = read_windows()
-    if windows is None:
-        return 0  # no X display reachable, stay quiet
-    if not windows:
-        return 0  # never record an empty desktop over a good record
-    with state_lock():
-        state = load_state(None)
-        record = new_record(windows, state)
-
-        started = session_start_time()
-        current = state.get("current")
-        if current and started and current.get("session_start") != started:
-            # The session that record described has ended. Keep it, because
-            # after a crash it is the one worth restoring.
-            state["previous_session"] = current
-            current = None
-        if current and not args.force:
-            if change_key(current.get("windows", [])) == change_key(windows):
-                return 0
-
-        record["session_start"] = started
-        state["current"] = record
-        save_state(state)
-    if args.verbose:
-        print("recorded %d windows in %s" % (len(windows), STATE_FILE))
     return 0
 
 
@@ -864,10 +864,10 @@ def main():
         description="Record and relaunch the open desktop windows.")
     subparsers = parser.add_subparsers(dest="command")
 
-    save = subparsers.add_parser("save", help="renew the current record")
-    save.add_argument("--force", action="store_true", help="write even if unchanged")
-    save.add_argument("--verbose", action="store_true")
-    save.set_defaults(func=cmd_save)
+    record = subparsers.add_parser("record", help="renew the current record")
+    record.add_argument("--force", action="store_true", help="write even if unchanged")
+    record.add_argument("--verbose", action="store_true")
+    record.set_defaults(func=cmd_record)
 
     listing = subparsers.add_parser(
         "list", help="the two records and the stored states")

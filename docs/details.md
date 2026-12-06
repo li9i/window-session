@@ -30,11 +30,11 @@ It was written for and is used on Ubuntu MATE. One part depends on that: the rec
 
 ## Commands
 
-`save` renews the record by hand. The timer calls it every minute, so this is only needed to catch a moment exactly:
+`record` renews the record by hand. The timer calls it every minute, so this is only needed to catch a moment exactly:
 
 ```bash
-window-session save            # writes nothing if the window list did not change
-window-session save --force    # writes anyway
+window-session record          # writes nothing if the window list did not change
+window-session record --force  # writes anyway
 ```
 
 `show` and `restore` take the name of a [stored state](#stored-states), or `--current` or `--previous` to name a record rather than let the tool choose, and `--file` to read another state file:
@@ -65,11 +65,11 @@ previous session  2026-08-11 09:00:00  15 windows  <- used by restore
 
 `current` is the desktop as it stands. `previous session` is what `current` held when the desktop session it described came to an end.
 
-The second one is there because one record on its own cannot survive a crash. The desktop you log into afterwards is nearly empty, and the timer would write that over the only thing worth restoring within a minute. So each record carries the start time of the session it was taken in, and the first save under a new session moves the old record aside instead of overwriting it. The timer accumulates nothing: there is one file, and one record per side.
+The second one is there because one record on its own cannot survive a crash. The desktop you log into afterwards is nearly empty, and the timer would write that over the only thing worth restoring within a minute. So each record carries the start time of the session it was taken in, and the first `record` under a new session moves the old record aside instead of overwriting it. The timer accumulates nothing: there is one file, and one record per side.
 
 That is also how `show` and `restore` choose when told neither `--current` nor `--previous`. They take the previous session while the current record belongs to the session running now, which is the case after a crash, and the current record otherwise. `list` marks the one they would take.
 
-Two more rules protect the record. Nothing is written when the X display cannot be reached, and nothing is written when no windows are open, so a session in the act of dying cannot spoil its own record. Writes go to a temporary file and are renamed over the old one, so a crash halfway through a write cannot leave half a record either. Only one command at a time reads, changes and writes the file, under a lock on `window-session.json.lock` beside it, so a store made while the timer saves is not written over.
+Two more rules protect the record. Nothing is written when the X display cannot be reached, and nothing is written when no windows are open, so a session in the act of dying cannot spoil its own record. Writes go to a temporary file and are renamed over the old one, so a crash halfway through a write cannot leave half a record either. Only one command at a time reads, changes and writes the file, under a lock on `window-session.json.lock` beside it, so a store made while the timer records is not written over.
 
 The resolved file manager folders are cached in the same file, under `folder_cache`.
 
@@ -213,7 +213,7 @@ python3 -m unittest discover -s tests
 They cannot see a real desktop, so after touching anything, also run:
 
 ```bash
-window-session save --force --verbose
+window-session record --force --verbose
 window-session restore
 ```
 
@@ -236,9 +236,9 @@ window-session list
 window-session delete check
 ```
 
-To check the hand-over between sessions, set `session_start` in the copy's `current` record to something else and save. The old record must appear as `previous session`, and a second save must leave it alone rather than promote again:
+To check the hand-over between sessions, set `session_start` in the copy's `current` record to something else and run `record`. The old record must appear as `previous session`, and a second `record` must leave it alone rather than promote again:
 
 ```bash
-window-session save --force --verbose
+window-session record --force --verbose
 window-session list
 ```
