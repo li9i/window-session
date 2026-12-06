@@ -7,8 +7,8 @@ BIN_DIR="$HOME/.local/bin"
 COMPLETION_DIR="$HOME/.local/share/bash-completion/completions"
 SHARE_DIR="$HOME/.local/share/window-session"
 UNIT_DIR="$HOME/.config/systemd/user"
-SERVICE="window-session-save.service"
-TIMER="window-session-save.timer"
+SERVICE="window-session-record.service"
+TIMER="window-session-record.timer"
 STATE_FILE="$HOME/.local/state/window-session.json"
 
 say() {

@@ -48,10 +48,10 @@ window-session show --file /tmp/window-session-test.json
 The timer is a normal systemd user unit:
 
 ```bash
-systemctl --user status window-session-save.timer
-systemctl --user list-timers window-session-save.timer
-systemctl --user disable --now window-session-save.timer   # stop recording
-systemctl --user enable --now window-session-save.timer    # record again
+systemctl --user status window-session-record.timer
+systemctl --user list-timers window-session-record.timer
+systemctl --user disable --now window-session-record.timer   # stop recording
+systemctl --user enable --now window-session-record.timer    # record again
 ```
 
 ## The two records

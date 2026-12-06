@@ -7,8 +7,10 @@ BIN_DIR="$HOME/.local/bin"
 COMPLETION_DIR="$HOME/.local/share/bash-completion/completions"
 SHARE_DIR="$HOME/.local/share/window-session"
 UNIT_DIR="$HOME/.config/systemd/user"
-SERVICE="window-session-save.service"
-TIMER="window-session-save.timer"
+SERVICE="window-session-record.service"
+TIMER="window-session-record.timer"
+OLD_SERVICE="window-session-save.service"
+OLD_TIMER="window-session-save.timer"
 PACKAGES=(x11-utils xdotool wmctrl procps)
 
 say() {
@@ -53,6 +55,12 @@ link "$REPO/share/bash-completion/completions/window-session" \
 link "$REPO/share/window-session/history.bash" "$SHARE_DIR/history.bash"
 
 say "3. The timer"
+if [ -L "$UNIT_DIR/$OLD_TIMER" ]; then
+  systemctl --user stop "$OLD_TIMER"
+  rm -f "$UNIT_DIR/timers.target.wants/$OLD_TIMER" \
+    "$UNIT_DIR/$OLD_TIMER" "$UNIT_DIR/$OLD_SERVICE"
+  echo "  removed $OLD_TIMER, which $TIMER replaces"
+fi
 # The link systemd keeps for an enabled timer points at the file the unit link
 # resolved to when it was enabled, so a checkout that moved leaves it pointing
 # at nothing. enable replaces it. reenable must not be used here: systemd takes
