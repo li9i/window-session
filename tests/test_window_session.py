@@ -786,6 +786,25 @@ class ClaudeTest(WindowSessionTest):
                           "'cd /work && claude --resume s-2; exec bash'; "
                           "exec bash"])
 
+    def test_a_terminal_in_the_folder_without_the_session_is_not_it(self):
+        self.process(11, self.TERMINAL, ["bash"])
+        self.process(12, 11, ["claude"])
+        self.note(12, sessionId="s-1", cwd="/work")
+        self.desktop = [self.terminal()]
+        self.run_cli("store", "work")
+        del self.processes[12]
+        self.run_cli("restore", "work", "--go")
+        self.assertEqual(len(self.spawned), 1)
+
+    def test_a_terminal_running_the_same_session_is_not_started_again(self):
+        self.process(11, self.TERMINAL, ["bash"])
+        self.process(12, 11, ["claude"])
+        self.note(12, sessionId="s-1", cwd="/work")
+        self.desktop = [self.terminal()]
+        self.run_cli("store", "work")
+        self.run_cli("restore", "work", "--go")
+        self.assertEqual(self.spawned, [])
+
     def test_options_that_pick_a_session_are_dropped_and_others_kept(self):
         self.process(11, self.TERMINAL, ["bash"])
         self.process(12, 11, ["claude", "--resume", "old", "--fork-session",

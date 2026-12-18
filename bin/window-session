@@ -1484,8 +1484,14 @@ def window_info(wid):
 
 
 def window_place(window):
-    """The folder a file manager shows, or the one a terminal's shell is in."""
-    return window.get("folder") or window.get("shell_cwd")
+    """The folder a file manager shows, or for a terminal the folder its shell
+    is in and the Claude session it runs, if any."""
+    if window.get("folder"):
+        return window["folder"]
+    if window.get("shell_cwd"):
+        claude = window.get("claude") or {}
+        return (window["shell_cwd"], claude.get("session"))
+    return None
 
 
 if __name__ == "__main__":
