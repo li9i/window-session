@@ -140,11 +140,41 @@ CLAUDE_NOTE = 'cat "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions/%s.json"'
 CLAUDE_IDLE = "idle"
 
 # The options of Claude Code that pick a session, dropped when the session is
-# resumed, each with whether it takes a value. The value of --resume can be
-# left out, and then it opens a picker.
-CLAUDE_SESSION_OPTIONS = {"--continue": False, "--fork-session": False,
-                          "--resume": True, "--session-id": True,
-                          "-c": False, "-r": True}
+# resumed.
+CLAUDE_SESSION_OPTIONS = {"--continue", "--fork-session", "--resume",
+                          "--session-id", "-c", "-r"}
+
+# How many values an option of Claude Code takes: exactly one, one unless the
+# next word is an option, or every word up to the next option.
+CLAUDE_ONE = "one"
+CLAUDE_MAYBE = "maybe"
+CLAUDE_MANY = "many"
+
+# The options of Claude Code that take a value, as the help of version 2.1.352
+# lists them. A word that no option takes is the prompt.
+CLAUDE_VALUE_OPTIONS = {
+    "--add-dir": CLAUDE_MANY, "--agent": CLAUDE_ONE, "--agents": CLAUDE_ONE,
+    "--allowed-tools": CLAUDE_MANY, "--allowedTools": CLAUDE_MANY,
+    "--append-system-prompt": CLAUDE_ONE, "--autocompact": CLAUDE_ONE,
+    "--betas": CLAUDE_MANY, "--cloud": CLAUDE_MAYBE, "--debug": CLAUDE_MAYBE,
+    "--debug-file": CLAUDE_ONE, "--disallowed-tools": CLAUDE_MANY,
+    "--disallowedTools": CLAUDE_MANY, "--effort": CLAUDE_ONE,
+    "--environment": CLAUDE_ONE, "--fallback-model": CLAUDE_ONE,
+    "--file": CLAUDE_MANY, "--from-pr": CLAUDE_MAYBE,
+    "--input-format": CLAUDE_ONE, "--json-schema": CLAUDE_ONE,
+    "--max-budget-usd": CLAUDE_ONE, "--mcp-config": CLAUDE_MANY,
+    "--model": CLAUDE_ONE, "--name": CLAUDE_ONE, "--output-format": CLAUDE_ONE,
+    "--permission-mode": CLAUDE_ONE, "--permission-prompts": CLAUDE_ONE,
+    "--plugin-dir": CLAUDE_ONE, "--plugin-url": CLAUDE_ONE,
+    "--prompt-suggestions": CLAUDE_MAYBE, "--remote-control": CLAUDE_MAYBE,
+    "--remote-control-session-name-prefix": CLAUDE_ONE,
+    "--resume": CLAUDE_MAYBE, "--session-id": CLAUDE_ONE,
+    "--setting-sources": CLAUDE_ONE, "--settings": CLAUDE_ONE,
+    "--system-prompt": CLAUDE_ONE, "--system-prompt-snapshot": CLAUDE_ONE,
+    "--teleport": CLAUDE_MAYBE, "--tools": CLAUDE_MANY,
+    "--worktree": CLAUDE_MAYBE, "-d": CLAUDE_MAYBE, "-n": CLAUDE_ONE,
+    "-r": CLAUDE_MAYBE, "-w": CLAUDE_MAYBE,
+}
 
 # The processes of a container run under a shim of its runtime, which names
 # the container after -id.
@@ -342,6 +372,18 @@ def chosen_record(state, args):
     return pick_record(state, wanted_record(args))
 
 
+def claude_command(claude):
+    """The command that brings the recorded Claude session back.
+
+    The options Claude was started with are sorted here and not when they are
+    recorded, so that a record taken before a change to the sorting gets it.
+    """
+    args = claude["args"]
+    if args[1:2] != ["--resume"]:
+        return args
+    return args[:3] + claude_options(args[3:])
+
+
 def claude_in(chain):
     """The first Claude among the processes, or None."""
     found = [p for p in chain if program_name(process_info(p)) == CLAUDE]
@@ -359,7 +401,7 @@ def claude_launch(claude):
     if "docker" in claude:
         layers.append((claude["docker"], claude["docker_shell"]))
     script = "cd %s && %s" % (shlex.quote(claude["cwd"]),
-                              shlex.join(claude["args"]))
+                              shlex.join(claude_command(claude)))
     for prefix, shell in reversed(layers):
         command = prefix + shell + [
             "-c", "%s; exec %s" % (script, shlex.join(shell))]
@@ -396,16 +438,30 @@ def claude_leftover(window):
 
 
 def claude_options(args):
-    """The options Claude was started with, less those that pick a session."""
+    """The options Claude was started with, less those that pick a session.
+
+    The prompt is left out too, as Claude would be sent it again.
+    """
     kept = []
     rest = list(args)
     while rest:
         arg = rest.pop(0)
-        takes_value = CLAUDE_SESSION_OPTIONS.get(arg)
-        if takes_value is None:
-            kept.append(arg)
-        elif takes_value and rest and not rest[0].startswith("-"):
-            rest.pop(0)
+        if arg == "--":
+            break
+        if not arg.startswith("-"):
+            continue
+        name = arg.partition("=")[0]
+        takes = None if "=" in arg else CLAUDE_VALUE_OPTIONS.get(arg)
+        values = []
+        if takes == CLAUDE_ONE and rest:
+            values.append(rest.pop(0))
+        elif takes in (CLAUDE_MAYBE, CLAUDE_MANY):
+            while rest and not rest[0].startswith("-"):
+                values.append(rest.pop(0))
+                if takes == CLAUDE_MAYBE:
+                    break
+        if name not in CLAUDE_SESSION_OPTIONS:
+            kept += [arg] + values
     return kept
 
 
@@ -443,8 +499,7 @@ def claude_record(shell, children, containers):
     if note.get("parkedJobId"):
         record["args"] = [argv[0], "attach", note["parkedJobId"]]
     else:
-        record["args"] = ([argv[0], "--resume", note["sessionId"]]
-                          + claude_options(argv[1:]))
+        record["args"] = [argv[0], "--resume", note["sessionId"]] + argv[1:]
     record["cwd"] = note["cwd"]
     record["session"] = note["sessionId"]
     return record
@@ -661,7 +716,7 @@ def cmd_show(args):
             print("               was running %s" % window["shell_command"])
         if window.get("claude"):
             print("               comes back with %s"
-                  % shlex.join(window["claude"]["args"]))
+                  % shlex.join(claude_command(window["claude"])))
         if window.get("shell_history"):
             print("               with %d commands of its own"
                   % len(window["shell_history"]))
@@ -1069,7 +1124,8 @@ def print_window(window):
     if window.get("shell_command"):
         print("    was running %s" % window["shell_command"])
     if window.get("claude"):
-        print("    comes back with %s" % shlex.join(window["claude"]["args"]))
+        print("    comes back with %s"
+              % shlex.join(claude_command(window["claude"])))
     if window.get("shell_history"):
         print("    with %d commands of its own" % len(window["shell_history"]))
 

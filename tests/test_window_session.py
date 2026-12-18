@@ -805,6 +805,15 @@ class ClaudeTest(WindowSessionTest):
         self.run_cli("restore", "work", "--go")
         self.assertEqual(self.spawned, [])
 
+    def test_the_prompt_claude_was_started_with_is_not_sent_again(self):
+        self.process(11, self.TERMINAL, ["bash"])
+        self.process(12, 11, ["claude", "-n", "fix", "/go on", "--model",
+                              "opus", "--add-dir", "/a", "/b"])
+        self.note(12, sessionId="s-1", cwd="/work")
+        script = self.restored()[0][-1]
+        self.assertIn("claude --resume s-1 -n fix --model opus "
+                      "--add-dir /a /b;", script)
+
     def test_options_that_pick_a_session_are_dropped_and_others_kept(self):
         self.process(11, self.TERMINAL, ["bash"])
         self.process(12, 11, ["claude", "--resume", "old", "--fork-session",
