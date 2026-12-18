@@ -395,6 +395,28 @@ class RestoreTest(WindowSessionTest):
                                   [self.terminal("/a")])
         self.assertEqual(len(self.spawned), 1)
 
+    def test_a_browser_starts_without_the_tabs_of_its_last_launch(self):
+        chrome = self.window("Google-chrome", "chrome")
+        chrome["cmdline"] += ["--new-window", "https://a/"]
+        self.restore_crash_record([chrome], [])
+        self.assertEqual(self.spawned, [[self.program("chrome")]])
+
+    def test_a_terminal_starts_without_the_command_of_its_last_launch(self):
+        terminal = self.terminal("/b")
+        terminal["cmdline"] += ["-x", "bash", "-c", "old"]
+        self.restore_crash_record([terminal], [])
+        self.assertEqual(self.spawned, [
+            [self.program("mate-terminal"), "--working-directory=/b"]])
+
+    def test_a_terminal_run_by_python_keeps_its_script(self):
+        terminator = self.window("Terminator", "python3", shell_cwd="/b")
+        terminator["cmdline"] += [self.program("terminator"),
+                                  "--geometry=1x1"]
+        self.restore_crash_record([terminator], [])
+        self.assertEqual(self.spawned, [
+            [self.program("python3"), self.program("terminator"),
+             "--working-directory=/b"]])
+
 
 def snss(*commands):
     """A Chrome session file holding the commands given."""

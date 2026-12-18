@@ -236,6 +236,12 @@ TERMINAL_RUN_OPTION = {
     "xfce4-terminal": "-x",
 }
 
+# Programs that get the place of each window on their command line, or that
+# bring their own windows back. One process serves all their windows, so the
+# arguments it was started with belong to some other window. They start from
+# the program alone.
+PROGRAM_ALONE = set(TERMINAL_CWD_OPTION) | FILE_MANAGERS | SELF_RESTORING
+
 
 def annotate_folders(windows, state):
     """Record the folder each file manager window is showing."""
@@ -1135,10 +1141,15 @@ def program_name(window):
     cmdline = window.get("cmdline") or []
     if not cmdline:
         return ""
-    name = os.path.basename(cmdline[0])
-    if name.startswith("python") and len(cmdline) > 1:
-        name = os.path.basename(cmdline[1])
-    return name
+    return os.path.basename(program_words(cmdline)[-1])
+
+
+def program_words(cmdline):
+    """The words of a command line that name the program: the program, and
+    the script after it when the program is Python."""
+    if os.path.basename(cmdline[0]).startswith("python") and len(cmdline) > 1:
+        return cmdline[:2]
+    return cmdline[:1]
 
 
 def prune_journals():
@@ -1270,6 +1281,8 @@ def resolve_program(group):
     cmdline = group.get("cmdline") or []
     if not cmdline:
         return None
+    if program_name(group) in PROGRAM_ALONE:
+        cmdline = program_words(cmdline)
     first = cmdline[0]
     stale = first.startswith("/tmp/.mount_") or first.startswith("/snap/")
     if not stale and (os.path.isabs(first) and os.path.exists(first)):
