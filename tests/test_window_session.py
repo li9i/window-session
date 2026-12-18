@@ -13,6 +13,7 @@ import json
 import multiprocessing
 import os
 import re
+import shlex
 import signal
 import struct
 import subprocess
@@ -761,6 +762,29 @@ class ClaudeTest(WindowSessionTest):
         self.assertEqual(self.restored(), [[]])
         self.killed.assert_not_called()
         self.assertIn("still works on session s-2", self.out)
+
+    def test_claude_in_a_container_reaches_terminator_as_one_string(self):
+        self.process(self.TERMINAL, 1, ["python3", "terminator"])
+        self.process(11, self.TERMINAL, ["bash"])
+        self.process(12, 11, ["docker", "exec", "-it", "app-1", "bash"],
+                     start=5)
+        self.process(20, 1, self.SHIM)
+        self.process(21, 20, ["dumb-init"], start=1)
+        self.process(22, 20, ["bash"], start=6, tty=1)
+        self.process(23, 22, ["claude"], inner=700)
+        self.note(23, container="c0ffee", sessionId="s-2", cwd="/work")
+        self.desktop = [self.window("Terminator", "python3",
+                                    pid=self.TERMINAL)]
+        self.desktop[0]["cmdline"].append(self.program("terminator"))
+        self.run_cli("store", "work")
+        self.desktop = []
+        self.run_cli("restore", "work", "--go")
+        command = self.spawned[0]
+        self.assertEqual(shlex.split(command[command.index("--command") + 1]),
+                         ["bash", "-c",
+                          "docker exec -it app-1 bash -c "
+                          "'cd /work && claude --resume s-2; exec bash'; "
+                          "exec bash"])
 
     def test_options_that_pick_a_session_are_dropped_and_others_kept(self):
         self.process(11, self.TERMINAL, ["bash"])

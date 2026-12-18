@@ -232,8 +232,14 @@ TERMINAL_CWD_OPTION = {
 TERMINAL_RUN_OPTION = {
     "gnome-terminal": "--",
     "mate-terminal": "-x",
-    "terminator": "-x",
     "xfce4-terminal": "-x",
+}
+
+# Terminals that take the command for the new window as one string. Terminator
+# joins the words after -x with spaces when it hands the window to a running
+# Terminator, and their quoting is lost.
+TERMINAL_COMMAND_OPTION = {
+    "terminator": "--command",
 }
 
 # Programs that get the place of each window on their command line, or that
@@ -798,8 +804,12 @@ def launch_extras(window):
     option = TERMINAL_CWD_OPTION.get(name)
     if option and window.get("shell_cwd"):
         extras.append("%s=%s" % (option, window["shell_cwd"]))
-    if name in TERMINAL_RUN_OPTION and window.get("claude"):
-        extras += [TERMINAL_RUN_OPTION[name]] + claude_launch(window["claude"])
+    claude = window.get("claude")
+    if claude and name in TERMINAL_RUN_OPTION:
+        extras += [TERMINAL_RUN_OPTION[name]] + claude_launch(claude)
+    elif claude and name in TERMINAL_COMMAND_OPTION:
+        extras += [TERMINAL_COMMAND_OPTION[name],
+                   shlex.join(claude_launch(claude))]
     return extras
 
 
